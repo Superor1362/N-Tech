@@ -1,0 +1,1480 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>N Tech</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --bg-elev: #131a2e;
+      --card: #18213a;
+      --border: #263150;
+      --text: #eef2ff;
+      --muted: #9aa7c7;
+      --accent: #3b82f6;
+      --accent-2: #06b6d4;
+      --danger: #ef4444;
+      --ok: #10b981;
+      --warn: #f59e0b;
+      --msg-me: #2563eb;
+      --msg-other: #1e2946;
+      --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    [data-theme="light"] {
+      --bg: #f1f5f9;
+      --bg-elev: #ffffff;
+      --card: #ffffff;
+      --border: #dbe3ef;
+      --text: #0f172a;
+      --muted: #64748b;
+      --accent: #2563eb;
+      --accent-2: #0891b2;
+      --msg-me: #2563eb;
+      --msg-other: #e2e8f0;
+      --shadow: 0 6px 20px rgba(15, 23, 42, 0.08);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      overflow-x: hidden;
+    }
+
+    .hidden { display: none !important; }
+
+    /* BOOT SCREEN */
+    #bootScreen {
+      position: fixed;
+      inset: 0;
+      z-index: 999;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 48px 24px 36px;
+      background: radial-gradient(circle at top, #172554 0%, #0b1020 65%);
+      color: #eef2ff;
+      transition: opacity 0.45s ease;
+    }
+    #bootScreen.fade-out { opacity: 0; pointer-events: none; }
+    .boot-spacer { height: 24px; }
+    .boot-center { text-align: center; }
+    .boot-logo {
+      width: 84px;
+      height: 84px;
+      margin: 0 auto 18px;
+      border-radius: 24px;
+      display: grid;
+      place-items: center;
+      font-size: 38px;
+      font-weight: 800;
+      letter-spacing: -1px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      box-shadow: 0 12px 36px rgba(59, 130, 246, 0.45);
+      animation: pulseLogo 1.8s ease-in-out infinite;
+    }
+    @keyframes pulseLogo {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.05); }
+    }
+    .boot-title { font-size: 34px; font-weight: 800; letter-spacing: 0.8px; }
+    .boot-sub { font-size: 13px; color: #93c5fd; margin-top: 6px; letter-spacing: 0.4px; }
+    .boot-spinner {
+      width: 28px;
+      height: 28px;
+      margin: 26px auto 0;
+      border: 3px solid rgba(255, 255, 255, 0.2);
+      border-top-color: #38bdf8;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .dev-footer {
+      text-align: center;
+      font-size: 13px;
+      color: #9aa7c7;
+      letter-spacing: 0.4px;
+    }
+    .dev-footer strong { color: #eef2ff; font-weight: 700; }
+
+    /* AUTH SCREEN */
+    #authScreen {
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 20px 16px 28px;
+    }
+    .auth-card {
+      width: 100%;
+      max-width: 410px;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 24px 20px;
+      box-shadow: var(--shadow);
+    }
+    .auth-brand { text-align: center; margin-bottom: 18px; }
+    .auth-brand .mini-logo {
+      width: 52px;
+      height: 52px;
+      border-radius: 16px;
+      display: inline-grid;
+      place-items: center;
+      font-size: 24px;
+      font-weight: 800;
+      color: #fff;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      margin-bottom: 8px;
+    }
+    .auth-brand h1 { font-size: 24px; font-weight: 800; }
+    .auth-brand p { font-size: 12.5px; color: var(--muted); margin-top: 4px; }
+
+    .setup-banner {
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 12.5px;
+      line-height: 1.45;
+      margin-bottom: 14px;
+    }
+
+    .seg-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 4px;
+      border-radius: 12px;
+      margin-bottom: 16px;
+    }
+    .seg-tabs button {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 13.5px;
+      font-weight: 600;
+      padding: 9px;
+      border-radius: 9px;
+      cursor: pointer;
+    }
+    .seg-tabs button.active {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .field { margin-bottom: 12px; }
+    .field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+    input, select, textarea {
+      width: 100%;
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 12px;
+      font-size: 14.5px;
+      font-family: inherit;
+      outline: none;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+    textarea { resize: vertical; min-height: 82px; }
+
+    .btn {
+      width: 100%;
+      border: none;
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 14.5px;
+      font-weight: 700;
+      cursor: pointer;
+      color: #fff;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-sm {
+      width: auto;
+      padding: 8px 13px;
+      font-size: 13px;
+      border-radius: 10px;
+    }
+    .btn-ghost {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.14);
+      color: #f87171;
+      border: 1px solid rgba(239, 68, 68, 0.35);
+    }
+
+    .msg-box {
+      margin-top: 12px;
+      font-size: 13px;
+      line-height: 1.4;
+      padding: 9px 11px;
+      border-radius: 10px;
+      background: rgba(59, 130, 246, 0.14);
+      border: 1px solid rgba(59, 130, 246, 0.35);
+      color: var(--text);
+    }
+    .msg-box.err {
+      background: rgba(239, 68, 68, 0.14);
+      border-color: rgba(239, 68, 68, 0.4);
+    }
+    .msg-box.ok {
+      background: rgba(16, 185, 129, 0.14);
+      border-color: rgba(16, 185, 129, 0.4);
+    }
+
+    /* MAIN APP SHELL */
+    #appShell {
+      height: 100dvh;
+      max-width: 640px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg);
+      border-left: 1px solid transparent;
+      border-right: 1px solid transparent;
+    }
+    @media (min-width: 641px) {
+      #appShell { border-color: var(--border); }
+    }
+
+    header.app-header {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      background: var(--bg-elev);
+      border-bottom: 1px solid var(--border);
+    }
+    .header-left { display: flex; align-items: center; gap: 10px; }
+    .header-badge {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 16px;
+      color: #fff;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    }
+    .header-title { font-size: 17px; font-weight: 800; line-height: 1.1; }
+    .header-sub { font-size: 11.5px; color: var(--muted); display: flex; align-items: center; gap: 5px; }
+    .dot-ok { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); display: inline-block; }
+    .dot-warn { background: var(--warn); }
+
+    .icon-btn {
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      width: 36px;
+      height: 36px;
+      border-radius: 11px;
+      display: grid;
+      place-items: center;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    main.app-main {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px 14px 18px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .tab-view { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+    .card {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+
+    /* NOTES */
+    .toolbar-row { display: flex; gap: 8px; margin-bottom: 10px; }
+    .toolbar-row input { flex: 1; padding: 9px 11px; font-size: 13.5px; }
+    .toolbar-row select { width: 130px; padding: 9px 8px; font-size: 13px; }
+    .note-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .note-title { font-size: 15.5px; font-weight: 700; }
+    .pill {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(59, 130, 246, 0.16);
+      color: #60a5fa;
+      margin-right: 5px;
+      margin-top: 4px;
+    }
+    [data-theme="light"] .pill { color: #1d4ed8; }
+    .note-body {
+      font-size: 13.5px;
+      line-height: 1.5;
+      color: var(--text);
+      white-space: pre-wrap;
+      word-break: break-word;
+      margin: 8px 0;
+    }
+    .note-meta {
+      font-size: 11.5px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .note-link {
+      display: inline-block;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--accent-2);
+      text-decoration: none;
+      margin-bottom: 8px;
+    }
+    .empty-state {
+      text-align: center;
+      color: var(--muted);
+      font-size: 13.5px;
+      padding: 34px 18px;
+    }
+
+    /* CHAT */
+    .room-bar {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 8px;
+      scrollbar-width: none;
+      flex-shrink: 0;
+    }
+    .room-bar::-webkit-scrollbar { display: none; }
+    .room-pill {
+      flex-shrink: 0;
+      border: 1px solid var(--border);
+      background: var(--bg-elev);
+      color: var(--muted);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .room-pill.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .chat-status {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-bottom: 8px;
+      padding: 6px 10px;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      flex-shrink: 0;
+    }
+    .chat-status button {
+      border: none;
+      background: transparent;
+      color: var(--accent-2);
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    #chatMessages {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      padding: 4px 2px 10px;
+      min-height: 180px;
+    }
+    .bubble {
+      max-width: 82%;
+      padding: 9px 12px;
+      border-radius: 15px;
+      font-size: 14px;
+      line-height: 1.42;
+      word-break: break-word;
+      white-space: pre-wrap;
+      align-self: flex-start;
+      background: var(--msg-other);
+      color: var(--text);
+      border-bottom-left-radius: 4px;
+    }
+    .bubble.me {
+      align-self: flex-end;
+      background: var(--msg-me);
+      color: #fff;
+      border-bottom-left-radius: 15px;
+      border-bottom-right-radius: 4px;
+    }
+    .bubble.locked { opacity: 0.78; font-style: italic; }
+    .bubble-sender { font-size: 11px; font-weight: 700; opacity: 0.85; margin-bottom: 3px; }
+    .bubble-time { font-size: 10px; opacity: 0.7; margin-top: 4px; text-align: right; }
+    .cipher-box {
+      margin-top: 6px;
+      padding: 6px 8px;
+      border-radius: 8px;
+      background: rgba(0, 0, 0, 0.25);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 10.5px;
+      line-height: 1.35;
+      word-break: break-all;
+      opacity: 0.92;
+    }
+    .chat-composer {
+      flex-shrink: 0;
+      display: flex;
+      gap: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+    .chat-composer input { flex: 1; padding: 11px 13px; border-radius: 999px; }
+    .chat-composer button { width: auto; padding: 0 18px; border-radius: 999px; }
+
+    /* PROFILE */
+    .prof-hero { display: flex; align-items: center; gap: 14px; }
+    .avatar {
+      width: 56px;
+      height: 56px;
+      border-radius: 18px;
+      display: grid;
+      place-items: center;
+      font-size: 22px;
+      font-weight: 800;
+      color: #fff;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      flex-shrink: 0;
+    }
+    .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    .stat-box {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      text-align: center;
+    }
+    .stat-num { font-size: 22px; font-weight: 800; color: var(--accent-2); }
+    .stat-lbl { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+
+    /* SETTINGS */
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .setting-title { font-size: 14.5px; font-weight: 700; }
+    .setting-desc { font-size: 12px; color: var(--muted); margin-top: 2px; line-height: 1.4; }
+    .switch { position: relative; width: 48px; height: 27px; flex-shrink: 0; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute;
+      inset: 0;
+      background: var(--border);
+      border-radius: 999px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .slider::before {
+      content: "";
+      position: absolute;
+      width: 21px;
+      height: 21px;
+      left: 3px;
+      top: 3px;
+      background: #fff;
+      border-radius: 50%;
+      transition: 0.2s;
+    }
+    .switch input:checked + .slider { background: var(--accent); }
+    .switch input:checked + .slider::before { transform: translateX(21px); }
+
+    /* BOTTOM NAV */
+    nav.bottom-nav {
+      flex-shrink: 0;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      background: var(--bg-elev);
+      border-top: 1px solid var(--border);
+      padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+    }
+    .nav-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      padding: 6px 4px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .nav-btn svg { width: 21px; height: 21px; }
+    .nav-btn.active { color: var(--accent); }
+  </style>
+</head>
+<body>
+
+  <!-- BOOT SCREEN -->
+  <div id="bootScreen">
+    <div class="boot-spacer"></div>
+    <div class="boot-center">
+      <div class="boot-logo">N</div>
+      <div class="boot-title">N Tech</div>
+      <div class="boot-sub">Study Notes · Encrypted Chapter Chat</div>
+      <div class="boot-spinner"></div>
+    </div>
+    <div class="dev-footer">Developer: <strong>Nishanta Baro</strong></div>
+  </div>
+
+  <!-- AUTH / NEW PROFILE SCREEN -->
+  <div id="authScreen" class="hidden">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <div class="mini-logo">N</div>
+        <h1>N Tech</h1>
+        <p>Sign in with your Email ID so chats stay saved across devices</p>
+      </div>
+
+      <div id="setupBanner" class="setup-banner hidden">
+        <strong>One step left:</strong> Open <code>index.html</code> on GitHub and replace
+        <code>PASTE_YOUR_PUBLISHABLE_KEY_HERE</code> with your <code>sb_publishable_...</code> key from Supabase
+        (Settings → API Keys).
+      </div>
+
+      <div class="seg-tabs">
+        <button type="button" id="tabBtnSignup" class="active">New Student</button>
+        <button type="button" id="tabBtnLogin">Sign In</button>
+      </div>
+
+      <form id="authForm">
+        <div class="field" id="nameGroup">
+          <label for="authName">Full Name</label>
+          <input id="authName" type="text" placeholder="e.g., Nishanta Baro" required />
+        </div>
+        <div class="field" id="classGroup">
+          <label for="authClass">Class</label>
+          <input id="authClass" type="text" placeholder="e.g., Class 9" required />
+        </div>
+        <div class="field">
+          <label for="authEmail">Email ID (saves your chats)</label>
+          <input id="authEmail" type="email" placeholder="student@example.com" required />
+        </div>
+        <div class="field">
+          <label for="authPassword">Password (min 6 characters)</label>
+          <input id="authPassword" type="password" minlength="6" placeholder="Create or enter password" required />
+        </div>
+        <button type="submit" class="btn" id="authSubmitBtn">Create Profile &amp; Start</button>
+      </form>
+
+      <div id="authMsg" class="msg-box hidden"></div>
+    </div>
+    <div class="dev-footer" style="margin-top:18px; color: var(--muted);">
+      Developer: <strong style="color: var(--text);">Nishanta Baro</strong>
+    </div>
+  </div>
+
+  <!-- MAIN APP -->
+  <div id="appShell" class="hidden">
+    <header class="app-header">
+      <div class="header-left">
+        <div class="header-badge">N</div>
+        <div>
+          <div class="header-title">N Tech</div>
+          <div class="header-sub" id="headerSubtitle">
+            <span class="dot-ok"></span> Online · E2EE Ready
+          </div>
+        </div>
+      </div>
+      <button class="icon-btn" id="themeToggleBtn" title="Toggle Dark Mode">☀️</button>
+    </header>
+
+    <main class="app-main" id="mainScroll">
+
+      <!-- SHARE NOTES TAB -->
+      <section id="tab-notes" class="tab-view">
+        <div class="toolbar-row">
+          <input id="noteSearch" type="search" placeholder="Search notes or chapter..." />
+          <select id="noteSubjectFilter">
+            <option value="All">All Subjects</option>
+            <option value="Maths">Maths</option>
+            <option value="Science">Science</option>
+            <option value="English">English</option>
+            <option value="Social Science">Social Science</option>
+            <option value="Computer">Computer</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+
+        <button class="btn btn-sm" id="toggleNoteFormBtn" style="margin-bottom:10px; align-self:flex-start;">
+          + Share Study Note
+        </button>
+
+        <div id="noteFormCard" class="card hidden">
+          <form id="noteForm">
+            <div class="field">
+              <label for="noteTitle">Note Title</label>
+              <input id="noteTitle" type="text" placeholder="e.g., Triangles Theorem Summary" required />
+            </div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+              <div class="field">
+                <label for="noteSubject">Subject</label>
+                <select id="noteSubject">
+                  <option>Maths</option>
+                  <option>Science</option>
+                  <option>English</option>
+                  <option>Social Science</option>
+                  <option>Computer</option>
+                  <option>Other</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="noteChapter">Chapter</label>
+                <input id="noteChapter" type="text" placeholder="e.g., Ch 7" required />
+              </div>
+            </div>
+            <div class="field">
+              <label for="noteContent">Study Note</label>
+              <textarea id="noteContent" placeholder="Write key points, formulas, or answers..." required></textarea>
+            </div>
+            <div class="field">
+              <label for="noteLink">PDF / Google Drive Link (optional)</label>
+              <input id="noteLink" type="url" placeholder="https://..." />
+            </div>
+            <button type="submit" class="btn">Publish Note Online</button>
+            <div id="noteStatus" class="msg-box hidden"></div>
+          </form>
+        </div>
+
+        <div id="notesList"></div>
+      </section>
+
+      <!-- CHAT TAB -->
+      <section id="tab-chat" class="tab-view hidden">
+        <div class="room-bar" id="roomPills"></div>
+        <div class="chat-status">
+          <span id="chatRoomLabel">🔒 AES-256-GCM · General</span>
+          <button type="button" id="cipherToggleBtn">Show Cipher</button>
+        </div>
+        <div id="chatMessages"></div>
+        <form id="chatForm" class="chat-composer">
+          <input id="chatInput" type="text" placeholder="Message chapter topic..." autocomplete="off" required />
+          <button type="submit" class="btn" id="chatSendBtn">Send</button>
+        </form>
+      </section>
+
+      <!-- EDIT PROFILE TAB -->
+      <section id="tab-profile" class="tab-view hidden">
+        <div class="card">
+          <div class="prof-hero">
+            <div class="avatar" id="profAvatar">N</div>
+            <div>
+              <div style="font-size:18px; font-weight:800;" id="profDisplayName">Student</div>
+              <div style="font-size:13px; color:var(--muted);" id="profDisplayMeta">Class · Email</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-box">
+            <div class="stat-num" id="statNotesCount">0</div>
+            <div class="stat-lbl">Notes Shared by You</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-num" id="statRoomMsgsCount">0</div>
+            <div class="stat-lbl">Messages in Room</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="setting-title" style="margin-bottom:10px;">Edit Profile</div>
+          <form id="profileForm">
+            <div class="field">
+              <label for="profName">Full Name</label>
+              <input id="profName" type="text" required />
+            </div>
+            <div class="field">
+              <label for="profClass">Class</label>
+              <input id="profClass" type="text" required />
+            </div>
+            <div class="field">
+              <label for="profEmail">Email ID (chats linked here)</label>
+              <input id="profEmail" type="email" disabled style="opacity:0.7;" />
+            </div>
+            <button type="submit" class="btn">Save Profile</button>
+            <div id="profStatus" class="msg-box hidden"></div>
+          </form>
+        </div>
+
+        <button class="btn btn-danger" id="signOutBtn">Sign Out</button>
+        <div class="dev-footer" style="margin-top:22px; color:var(--muted);">
+          Developer: <strong style="color:var(--text);">Nishanta Baro</strong>
+        </div>
+      </section>
+
+      <!-- SETTINGS TAB -->
+      <section id="tab-settings" class="tab-view hidden">
+        <div class="card">
+          <div class="setting-row">
+            <div>
+              <div class="setting-title">Dark Mode</div>
+              <div class="setting-desc">Switch between dark and light interface</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="darkModeSwitch" checked />
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="setting-title">End-to-End Encryption Room Key</div>
+          <div class="setting-desc" style="margin-bottom:10px;">
+            Messages are encrypted on your device with AES-256-GCM before being saved to Supabase.
+            Share a custom key privately with your classmates so only your group can decrypt chats.
+          </div>
+          <div class="field">
+            <label for="roomKeyInput">Study Group Passkey</label>
+            <input id="roomKeyInput" type="text" placeholder="Enter shared group passkey" />
+          </div>
+          <button type="button" class="btn btn-sm" id="saveKeyBtn">Save Key &amp; Decrypt</button>
+          <div id="keyStatus" class="msg-box hidden"></div>
+        </div>
+
+        <div class="card">
+          <div class="setting-row">
+            <div>
+              <div class="setting-title">Cloud Sync Status</div>
+              <div class="setting-desc">Supabase Realtime database &amp; email chat backup</div>
+            </div>
+            <span class="pill" id="connStatusBadge">Connecting</span>
+          </div>
+        </div>
+
+        <div class="card" style="text-align:center;">
+          <div style="font-size:16px; font-weight:800;">N Tech</div>
+          <div style="font-size:12.5px; color:var(--muted); margin-top:4px;">
+            School Study Notes &amp; Encrypted Chat · v1.0
+          </div>
+          <div style="font-size:12.5px; margin-top:6px;">
+            Developer: <strong>Nishanta Baro</strong>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <nav class="bottom-nav">
+      <button class="nav-btn active" data-tab="notes">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
+        Notes
+      </button>
+      <button class="nav-btn" data-tab="chat">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        Chat
+      </button>
+      <button class="nav-btn" data-tab="profile">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+        Profile
+      </button>
+      <button class="nav-btn" data-tab="settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        Settings
+      </button>
+    </nav>
+  </div>
+
+  <script>
+    // =========================================================================
+    // SUPABASE CONFIG — Replace ONLY PASTE_YOUR_PUBLISHABLE_KEY_HERE below
+    // Never paste your sb_secret_... key into frontend code!
+    // =========================================================================
+    const SUPABASE_URL = "https://kuviironepymzqediisc.supabase.co";
+    const SUPABASE_KEY = "PASTE_YOUR_PUBLISHABLE_KEY_HERE";
+
+    const DEFAULT_ROOM_KEY = "ntech-study-group-key";
+    const BASE_ROOMS = ["General", "Maths", "Science", "English", "Social Science", "Computer"];
+
+    const isConfigured =
+      SUPABASE_URL.startsWith("https://") &&
+      SUPABASE_KEY &&
+      !SUPABASE_KEY.includes("PASTE_YOUR_PUBLISHABLE_KEY_HERE");
+
+    const sb = (isConfigured && window.supabase)
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
+      : null;
+
+    // STATE
+    let authMode = "signup";
+    let currentUser = null;
+    let currentProfile = null;
+    let currentRoom = "General";
+    let rooms = [...BASE_ROOMS];
+    let notesCache = [];
+    let messagesCache = [];
+    let seenMsgIds = new Set();
+    let seenNoteIds = new Set();
+    let showCipher = false;
+    let liveChannel = null;
+    let chatLoadToken = 0;
+
+    // HELPERS
+    const $ = (id) => document.getElementById(id);
+
+    function esc(s) {
+      return String(s ?? "").replace(/[&<>"']/g, (c) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      })[c]);
+    }
+
+    function safeUrl(u) {
+      if (!u) return null;
+      try {
+        const parsed = new URL(u.trim());
+        return (parsed.protocol === "https:" || parsed.protocol === "http:") ? parsed.href : null;
+      } catch {
+        return null;
+      }
+    }
+
+    function showMsg(el, text, type = "") {
+      el.textContent = text;
+      el.className = "msg-box" + (type ? " " + type : "");
+      el.classList.remove("hidden");
+    }
+
+    function fmtTime(iso) {
+      try {
+        return new Date(iso).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+      } catch {
+        return "";
+      }
+    }
+
+    // THEME
+    function applyTheme(theme) {
+      document.documentElement.setAttribute("data-theme", theme);
+      localStorage.setItem("ntech_theme", theme);
+      const isDark = theme === "dark";
+      $("darkModeSwitch").checked = isDark;
+      $("themeToggleBtn").textContent = isDark ? "☀️" : "🌙";
+    }
+    applyTheme(localStorage.getItem("ntech_theme") || "dark");
+
+    $("themeToggleBtn").addEventListener("click", () => {
+      const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      applyTheme(next);
+    });
+    $("darkModeSwitch").addEventListener("change", (e) => {
+      applyTheme(e.target.checked ? "dark" : "light");
+    });
+
+    // END-TO-END ENCRYPTION (Web Crypto API — PBKDF2 + AES-256-GCM)
+    const enc = new TextEncoder();
+    const dec = new TextDecoder();
+    const keyCache = new Map();
+
+    function getRoomPassphrase() {
+      return localStorage.getItem("ntech_room_key") || DEFAULT_ROOM_KEY;
+    }
+
+    async function deriveAesKey(passphrase, roomName) {
+      if (!window.crypto || !window.crypto.subtle) {
+        throw new Error("Encryption requires HTTPS (open your GitHub Pages link).");
+      }
+      const cacheKey = passphrase + "||" + roomName;
+      if (keyCache.has(cacheKey)) return keyCache.get(cacheKey);
+      const baseKey = await crypto.subtle.importKey(
+        "raw", enc.encode(passphrase), "PBKDF2", false, ["deriveKey"]
+      );
+      const aesKey = await crypto.subtle.deriveKey(
+        { name: "PBKDF2", salt: enc.encode("ntech-e2ee:" + roomName), iterations: 100000, hash: "SHA-256" },
+        baseKey,
+        { name: "AES-GCM", length: 256 },
+        false,
+        ["encrypt", "decrypt"]
+      );
+      keyCache.set(cacheKey, aesKey);
+      return aesKey;
+    }
+
+    function bytesToB64(bytes) {
+      let bin = "";
+      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+      return btoa(bin);
+    }
+
+    function b64ToBytes(b64) {
+      const bin = atob(b64);
+      const out = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+      return out;
+    }
+
+    async function encryptMsg(plainText, roomName) {
+      const key = await deriveAesKey(getRoomPassphrase(), roomName);
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const buf = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, enc.encode(plainText));
+      return { ciphertext: bytesToB64(new Uint8Array(buf)), iv: bytesToB64(iv) };
+    }
+
+    async function decryptMsg(ciphertext, ivB64, roomName) {
+      if (!ciphertext || !ivB64) return { text: ciphertext || "", locked: false };
+      try {
+        const key = await deriveAesKey(getRoomPassphrase(), roomName);
+        const buf = await crypto.subtle.decrypt(
+          { name: "AES-GCM", iv: b64ToBytes(ivB64) },
+          key,
+          b64ToBytes(ciphertext)
+        );
+        return { text: dec.decode(buf), locked: false };
+      } catch {
+        return { text: "🔒 Locked message (check your Room Key in Settings)", locked: true };
+      }
+    }
+
+    // AUTH UI
+    function setAuthMode(mode) {
+      authMode = mode;
+      const isSignup = mode === "signup";
+      $("tabBtnSignup").classList.toggle("active", isSignup);
+      $("tabBtnLogin").classList.toggle("active", !isSignup);
+      $("nameGroup").classList.toggle("hidden", !isSignup);
+      $("classGroup").classList.toggle("hidden", !isSignup);
+      $("authName").required = isSignup;
+      $("authClass").required = isSignup;
+      $("authSubmitBtn").textContent = isSignup ? "Create Profile & Start" : "Sign In";
+      $("authMsg").classList.add("hidden");
+    }
+
+    $("tabBtnSignup").addEventListener("click", () => setAuthMode("signup"));
+    $("tabBtnLogin").addEventListener("click", () => setAuthMode("login"));
+
+    $("authForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!sb) {
+        showMsg($("authMsg"), "Paste your sb_publishable_... key inside index.html first.", "err");
+        return;
+      }
+      const btn = $("authSubmitBtn");
+      btn.disabled = true;
+      $("authMsg").classList.add("hidden");
+
+      const email = $("authEmail").value.trim();
+      const password = $("authPassword").value;
+      const name = $("authName").value.trim();
+      const studentClass = $("authClass").value.trim();
+
+      try {
+        if (authMode === "signup") {
+          const { data, error } = await sb.auth.signUp({
+            email,
+            password,
+            options: { data: { name, student_class: studentClass } }
+          });
+          if (error) throw error;
+          if (!data.session) {
+            showMsg(
+              $("authMsg"),
+              "Account created! Check your email to confirm, or disable 'Confirm email' in Supabase Authentication settings so friends can sign in right away.",
+              "ok"
+            );
+            return;
+          }
+          currentUser = data.user;
+          await sb.from("profiles").upsert({
+            id: currentUser.id,
+            name: name || email.split("@")[0],
+            student_class: studentClass || "Student",
+            email
+          });
+          await enterApp();
+        } else {
+          const { data, error } = await sb.auth.signInWithPassword({ email, password });
+          if (error) throw error;
+          currentUser = data.user;
+          await enterApp();
+        }
+      } catch (err) {
+        showMsg($("authMsg"), err.message || "Authentication failed.", "err");
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    // LOAD PROFILE + ENTER APP
+    async function loadOrEnsureProfile() {
+      const { data, error } = await sb
+        .from("profiles")
+        .select("*")
+        .eq("id", currentUser.id)
+        .maybeSingle();
+
+      if (error) throw error;
+      if (data) {
+        currentProfile = data;
+      } else {
+        const fallback = {
+          id: currentUser.id,
+          name: currentUser.user_metadata?.name || currentUser.email.split("@")[0],
+          student_class: currentUser.user_metadata?.student_class || "Student",
+          email: currentUser.email
+        };
+        const { error: upErr } = await sb.from("profiles").upsert(fallback);
+        if (upErr) throw upErr;
+        currentProfile = fallback;
+      }
+      syncProfileUI();
+    }
+
+    function syncProfileUI() {
+      if (!currentProfile) return;
+      const initials = (currentProfile.name || "N")
+        .trim()
+        .split(/\s+/)
+        .map((p) => p[0]?.toUpperCase() || "")
+        .join("")
+        .slice(0, 2) || "N";
+      $("profAvatar").textContent = initials;
+      $("profDisplayName").textContent = currentProfile.name;
+      $("profDisplayMeta").textContent = `${currentProfile.student_class} · ${currentProfile.email}`;
+      $("profName").value = currentProfile.name;
+      $("profClass").value = currentProfile.student_class;
+      $("profEmail").value = currentProfile.email;
+      $("roomKeyInput").value = localStorage.getItem("ntech_room_key") || DEFAULT_ROOM_KEY;
+      updateStats();
+    }
+
+    function updateStats() {
+      const mine = notesCache.filter((n) => n.user_id === currentUser?.id).length;
+      $("statNotesCount").textContent = String(mine);
+      $("statRoomMsgsCount").textContent = String(messagesCache.length);
+    }
+
+    async function enterApp() {
+      try {
+        await loadOrEnsureProfile();
+      } catch (err) {
+        showMsg($("authMsg"), "Database setup issue: " + (err.message || err), "err");
+        return;
+      }
+      $("authScreen").classList.add("hidden");
+      $("appShell").classList.remove("hidden");
+      renderRooms();
+      await Promise.all([loadNotes(), loadMessages(currentRoom)]);
+      setupRealtime();
+    }
+
+    // NAVIGATION
+    document.querySelectorAll(".nav-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const target = btn.dataset.tab;
+        document.querySelectorAll(".nav-btn").forEach((b) => b.classList.toggle("active", b === btn));
+        document.querySelectorAll(".tab-view").forEach((v) => v.classList.toggle("hidden", v.id !== "tab-" + target));
+        if (target === "chat") scrollChatBottom();
+      });
+    });
+
+    // NOTES
+    $("toggleNoteFormBtn").addEventListener("click", () => {
+      $("noteFormCard").classList.toggle("hidden");
+    });
+
+    async function loadNotes() {
+      const { data, error } = await sb
+        .from("notes")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .limit(100);
+
+      if (error) {
+        $("notesList").innerHTML = `<div class="empty-state">Could not load notes: ${esc(error.message)}</div>`;
+        return;
+      }
+      notesCache = data || [];
+      seenNoteIds = new Set(notesCache.map((n) => n.id));
+      renderNotes();
+      updateStats();
+    }
+
+    function renderNotes() {
+      const q = $("noteSearch").value.trim().toLowerCase();
+      const subj = $("noteSubjectFilter").value;
+      const filtered = notesCache.filter((n) => {
+        const subjOk = subj === "All" || n.subject === subj;
+        const text = `${n.title} ${n.subject} ${n.chapter} ${n.content || ""} ${n.uploaded_by}`.toLowerCase();
+        return subjOk && (!q || text.includes(q));
+      });
+
+      if (!filtered.length) {
+        $("notesList").innerHTML = `<div class="empty-state">No study notes yet. Tap <strong>+ Share Study Note</strong> to post the first one!</div>`;
+        return;
+      }
+
+      $("notesList").innerHTML = filtered.map((n) => {
+        const link = safeUrl(n.file_url);
+        const canDel = currentUser && n.user_id === currentUser.id;
+        return `
+          <div class="card">
+            <div class="note-card-head">
+              <div>
+                <div class="note-title">${esc(n.title)}</div>
+                <div>
+                  <span class="pill">${esc(n.subject)}</span>
+                  <span class="pill">${esc(n.chapter)}</span>
+                </div>
+              </div>
+              ${canDel ? `<button type="button" class="btn btn-sm btn-danger" data-del-note="${esc(n.id)}">Delete</button>` : ""}
+            </div>
+            <div class="note-body">${esc(n.content || "")}</div>
+            ${link ? `<a class="note-link" href="${esc(link)}" target="_blank" rel="noopener noreferrer">📎 Open Attached Note Link ↗</a>` : ""}
+            <div class="note-meta">
+              <span>By ${esc(n.uploaded_by)}</span>
+              <span>${esc(fmtTime(n.created_at))}</span>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      $("notesList").querySelectorAll("[data-del-note]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          if (!confirm("Delete this note for everyone?")) return;
+          const id = Number(btn.dataset.delNote);
+          const { error } = await sb.from("notes").delete().eq("id", id).eq("user_id", currentUser.id);
+          if (error) { alert("Could not delete: " + error.message); return; }
+          notesCache = notesCache.filter((n) => n.id !== id);
+          seenNoteIds.delete(id);
+          renderNotes();
+          updateStats();
+        });
+      });
+    }
+
+    $("noteSearch").addEventListener("input", renderNotes);
+    $("noteSubjectFilter").addEventListener("change", renderNotes);
+
+    $("noteForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const rawLink = $("noteLink").value.trim();
+      if (rawLink && !safeUrl(rawLink)) {
+        showMsg($("noteStatus"), "Please enter a valid https:// or http:// link.", "err");
+        return;
+      }
+      const payload = {
+        title: $("noteTitle").value.trim(),
+        subject: $("noteSubject").value,
+        chapter: $("noteChapter").value.trim(),
+        content: $("noteContent").value.trim(),
+        file_url: rawLink || null,
+        uploaded_by: currentProfile.name,
+        user_id: currentUser.id
+      };
+      const { data, error } = await sb.from("notes").insert(payload).select().single();
+      if (error) {
+        showMsg($("noteStatus"), error.message, "err");
+        return;
+      }
+      if (data && !seenNoteIds.has(data.id)) {
+        seenNoteIds.add(data.id);
+        notesCache.unshift(data);
+        renderNotes();
+        updateStats();
+      }
+      $("noteForm").reset();
+      showMsg($("noteStatus"), "Note shared live with your class!", "ok");
+      setTimeout(() => {
+        $("noteStatus").classList.add("hidden");
+        $("noteFormCard").classList.add("hidden");
+      }, 900);
+    });
+
+    // CHAT ROOMS & MESSAGES
+    function renderRooms() {
+      const savedCustom = JSON.parse(localStorage.getItem("ntech_custom_rooms") || "[]");
+      rooms = [...new Set([...BASE_ROOMS, ...savedCustom])];
+      $("roomPills").innerHTML = rooms.map((r) => `
+        <button type="button" class="room-pill ${r === currentRoom ? "active" : ""}" data-room="${esc(r)}">${esc(r)}</button>
+      `).join("") + `<button type="button" class="room-pill" id="addRoomBtn">+ Chapter</button>`;
+
+      $("roomPills").querySelectorAll("[data-room]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          currentRoom = btn.dataset.room;
+          renderRooms();
+          loadMessages(currentRoom);
+        });
+      });
+
+      $("addRoomBtn").addEventListener("click", () => {
+        const name = (prompt("Enter chapter room name (e.g., Physics Ch 1):") || "").trim().slice(0, 30);
+        if (!name) return;
+        const custom = JSON.parse(localStorage.getItem("ntech_custom_rooms") || "[]");
+        if (!rooms.includes(name)) {
+          custom.push(name);
+          localStorage.setItem("ntech_custom_rooms", JSON.stringify(custom));
+        }
+        currentRoom = name;
+        renderRooms();
+        loadMessages(currentRoom);
+      });
+
+      $("chatRoomLabel").textContent = `🔒 AES-256-GCM · ${currentRoom}`;
+    }
+
+    $("cipherToggleBtn").addEventListener("click", () => {
+      showCipher = !showCipher;
+      $("cipherToggleBtn").textContent = showCipher ? "Hide Cipher" : "Show Cipher";
+      renderMessages();
+    });
+
+    async function loadMessages(roomName) {
+      const token = ++chatLoadToken;
+      $("chatMessages").innerHTML = `<div class="empty-state">Decrypting ${esc(roomName)} messages...</div>`;
+      const { data, error } = await sb
+        .from("messages")
+        .select("*")
+        .eq("room_chapter", roomName)
+        .order("created_at", { ascending: true })
+        .limit(100);
+
+      if (token !== chatLoadToken) return;
+      if (error) {
+        $("chatMessages").innerHTML = `<div class="empty-state">Could not load chat: ${esc(error.message)}</div>`;
+        return;
+      }
+
+      const rows = data || [];
+      const decrypted = [];
+      for (const row of rows) {
+        const d = await decryptMsg(row.ciphertext, row.iv, roomName);
+        decrypted.push({ ...row, plain: d.text, locked: d.locked });
+      }
+      if (token !== chatLoadToken) return;
+
+      messagesCache = decrypted;
+      seenMsgIds = new Set(decrypted.map((m) => m.id));
+      renderMessages();
+      scrollChatBottom();
+      updateStats();
+    }
+
+    function renderMessages() {
+      if (!messagesCache.length) {
+        $("chatMessages").innerHTML = `<div class="empty-state">No messages in <strong>${esc(currentRoom)}</strong> yet. Say hi and start discussing!</div>`;
+        return;
+      }
+      $("chatMessages").innerHTML = messagesCache.map((m) => {
+        const isMe = currentUser && m.user_id === currentUser.id;
+        return `
+          <div class="bubble ${isMe ? "me" : ""} ${m.locked ? "locked" : ""}">
+            ${!isMe ? `<div class="bubble-sender">${esc(m.sender_name)}</div>` : ""}
+            <div>${esc(m.plain)}</div>
+            ${showCipher ? `<div class="cipher-box">Cipher: ${esc((m.ciphertext || "").slice(0, 44))}…<br>IV: ${esc(m.iv || "none")}</div>` : ""}
+            <div class="bubble-time">${esc(fmtTime(m.created_at))}</div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function scrollChatBottom() {
+      const box = $("chatMessages");
+      requestAnimationFrame(() => { box.scrollTop = box.scrollHeight; });
+    }
+
+    $("chatForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const text = $("chatInput").value.trim();
+      if (!text) return;
+      const sendBtn = $("chatSendBtn");
+      sendBtn.disabled = true;
+
+      try {
+        const roomAtSend = currentRoom;
+        const { ciphertext, iv } = await encryptMsg(text, roomAtSend);
+        const { data, error } = await sb.from("messages").insert({
+          room_chapter: roomAtSend,
+          sender_name: currentProfile.name,
+          ciphertext,
+          iv,
+          user_id: currentUser.id
+        }).select().single();
+        if (error) throw error;
+
+        $("chatInput").value = "";
+        if (data && roomAtSend === currentRoom && !seenMsgIds.has(data.id)) {
+          seenMsgIds.add(data.id);
+          messagesCache.push({ ...data, plain: text, locked: false });
+          renderMessages();
+          scrollChatBottom();
+          updateStats();
+        }
+      } catch (err) {
+        alert("Could not send message: " + (err.message || err));
+      } finally {
+        sendBtn.disabled = false;
+      }
+    });
+
+    // PROFILE EDIT & SIGN OUT
+    $("profileForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const name = $("profName").value.trim();
+      const studentClass = $("profClass").value.trim();
+      const { error } = await sb
+        .from("profiles")
+        .update({ name, student_class: studentClass })
+        .eq("id", currentUser.id);
+
+      if (error) {
+        showMsg($("profStatus"), error.message, "err");
+        return;
+      }
+      currentProfile.name = name;
+      currentProfile.student_class = studentClass;
+      syncProfileUI();
+      showMsg($("profStatus"), "Profile updated!", "ok");
+    });
+
+    $("signOutBtn").addEventListener("click", async () => {
+      if (liveChannel) { sb.removeChannel(liveChannel); liveChannel = null; }
+      await sb.auth.signOut();
+      currentUser = null;
+      currentProfile = null;
+      notesCache = [];
+      messagesCache = [];
+      seenMsgIds.clear();
+      seenNoteIds.clear();
+      $("appShell").classList.add("hidden");
+      $("authScreen").classList.remove("hidden");
+      setAuthMode("login");
+    });
+
+    // SETTINGS — ROOM KEY
+    $("saveKeyBtn").addEventListener("click", async () => {
+      const k = $("roomKeyInput").value.trim() || DEFAULT_ROOM_KEY;
+      localStorage.setItem("ntech_room_key", k);
+      keyCache.clear();
+      showMsg($("keyStatus"), "Encryption key saved! Reloading chapter messages...", "ok");
+      await loadMessages(currentRoom);
+    });
+
+    // SUPABASE REALTIME
+    function setConnStatus(label, ok) {
+      $("connStatusBadge").textContent = label;
+      $("headerSubtitle").innerHTML = `<span class="dot-ok ${ok ? "" : "dot-warn"}"></span> ${esc(label)}`;
+    }
+
+    function setupRealtime() {
+      if (liveChannel) sb.removeChannel(liveChannel);
+      liveChannel = sb
+        .channel("ntech-realtime")
+        .on("postgres_changes", { event: "INSERT", schema: "public", table: "notes" }, (payload) => {
+          const n = payload.new;
+          if (!n || seenNoteIds.has(n.id)) return;
+          seenNoteIds.add(n.id);
+          notesCache.unshift(n);
+          renderNotes();
+          updateStats();
+        })
+        .on("postgres_changes", { event: "DELETE", schema: "public", table: "notes" }, (payload) => {
+          const id = payload.old?.id;
+          if (!id) return;
+          seenNoteIds.delete(id);
+          notesCache = notesCache.filter((n) => n.id !== id);
+          renderNotes();
+          updateStats();
+        })
+        .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages" }, async (payload) => {
+          const row = payload.new;
+          if (!row || row.room_chapter !== currentRoom || seenMsgIds.has(row.id)) return;
+          seenMsgIds.add(row.id);
+          const d = await decryptMsg(row.ciphertext, row.iv, currentRoom);
+          messagesCache.push({ ...row, plain: d.text, locked: d.locked });
+          renderMessages();
+          scrollChatBottom();
+          updateStats();
+        })
+        .subscribe((status) => {
+          if (status === "SUBSCRIBED") setConnStatus("Live · E2EE Active", true);
+          else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") setConnStatus("Reconnecting…", false);
+          else setConnStatus("Online · Syncing", true);
+        });
+    }
+
+    // BOOT SEQUENCE
+    async function boot() {
+      const minBoot = new Promise((r) => setTimeout(r, 1400));
+
+      if (!sb) {
+        $("setupBanner").classList.remove("hidden");
+        setConnStatus("Key Missing", false);
+        await minBoot;
+        $("bootScreen").classList.add("fade-out");
+        $("authScreen").classList.remove("hidden");
+        setTimeout(() => $("bootScreen").classList.add("hidden"), 450);
+        return;
+      }
+
+      let session = null;
+      try {
+        const { data } = await sb.auth.getSession();
+        session = data?.session || null;
+      } catch {}
+
+      await minBoot;
+      if (session?.user) {
+        currentUser = session.user;
+        await enterApp();
+      } else {
+        $("authScreen").classList.remove("hidden");
+      }
+
+      $("bootScreen").classList.add("fade-out");
+      setTimeout(() => $("bootScreen").classList.add("hidden"), 450);
+    }
+
+    boot();
+  </script>
+</body>
+</html>
